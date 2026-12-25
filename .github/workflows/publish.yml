@@ -1,0 +1,26 @@
+name: Publish edge watcher
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s scanners -p test_edge_watch.py
+      - name: Build and smoke-test image
+        run: |
+          docker build -f scanners/edge-watch.Dockerfile -t ghcr.io/toxmon/crypto-edge-watch:0.1.0 scanners
+          docker run --rm ghcr.io/toxmon/crypto-edge-watch:0.1.0 --help
+      - name: Publish versioned image
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push ghcr.io/toxmon/crypto-edge-watch:0.1.0

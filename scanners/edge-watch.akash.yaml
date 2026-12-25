@@ -1,0 +1,34 @@
+version: "2.0"
+
+services:
+  edge-watch:
+    image: ghcr.io/toxmon/crypto-edge-watch:0.1.0
+    args: ["--interval", "60", "--size", "1000", "--reserve", "10", "--health-port", "8080"]
+    expose:
+      - port: 8080
+        as: 80
+        to:
+          - global: true
+
+profiles:
+  compute:
+    edge-watch:
+      resources:
+        cpu:
+          units: 0.25
+        memory:
+          size: 256Mi
+        storage:
+          size: 512Mi
+  placement:
+    dcloud:
+      pricing:
+        edge-watch:
+          denom: uact
+          amount: 1000
+
+deployment:
+  edge-watch:
+    dcloud:
+      profile: edge-watch
+      count: 1
